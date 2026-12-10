@@ -6,6 +6,8 @@
 # Agent context
 AGENTS.md
 
-# Local sample files
-samples/
-sample output/
+# Local sample files (placeholder READMEs stay tracked so the folders exist)
+samples/*
+!samples/README.md
+sample output/*
+!sample output/README.md

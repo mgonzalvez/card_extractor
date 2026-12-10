@@ -1,102 +1,88 @@
 # TODO — Known Bugs & Cleanup
 
 Recorded from the 2026 code review of `app.js` / `index.html`. Bug #1
-(export ZIP failure bricking the UI) is **fixed** — see commit
+(export ZIP failure bricking the UI) was fixed earlier — see commit
 "Fix stuck export UI on ZIP failure + add export smoke test" and
-`tests/export-zip.smoke.test.mjs`. Items below are still open, ordered
-by suggested priority.
+`tests/export-zip.smoke.test.mjs`.
+
+**Status 2026-12-10: all items below are resolved.** See the resolution
+notes per item and the 2026-12 milestone in `PROGRESS.md`.
 
 ## Open bugs
 
-### B1. Unit toggle label never updates
-- `els.unitLabel` is fetched in `app.js` but never written to. After
-  flipping the toggle to metric, the label still reads
-  "Units: Imperial (inches)" while the preset dropdown shows mm.
-- Fix: update `unitLabel.textContent` in the `#unit-toggle` change
-  handler (or in `populateSizePresetOptions()`).
+### B1. Unit toggle label never updates — ✅ fixed
+- `els.unitLabel` was fetched but never written to.
+- Resolution: `populateSizePresetOptions()` now sets
+  `unitLabel.textContent` to "Units: Metric (mm)" / "Units: Imperial
+  (inches)" on every toggle change (and on init).
 
-### B2. Changing rows/cols silently destroys gutter markings
-- Rows/cols selects fire `input` → `refreshGridPreview({ rebuildStructure: true })`
-  → `rebuildGridStructureFromControls()` → `applyGutterfoldAutoBands()`,
-  which rebuilds `gridSlicer.cellTypes` from scratch. Manual gutter marks
-  are lost with no warning.
-- The workflow tip tells users to "Start Over Grid and redraw", but the
-  controls rebuild in place instead — behavior contradicts the guidance.
-- Fix: preserve `cellTypes` across rebuilds when the line count is
-  unchanged, or at least warn before discarding marks.
+### B2. Changing rows/cols silently destroys gutter markings — ✅ fixed
+- Resolution: `rebuildGridStructureFromControls()` captures the previous
+  `cellTypes` and passes them through `inheritCellTypeMarks()`, which
+  carries each old gutter mark proportionally onto the rebuilt grid and
+  unions it with freshly detected bands (auto-gutters are never lost).
+  The duplex workflow tip was updated to match the new in-place behavior.
+- Regression coverage: `tests/grid-rebuild.test.mjs` (exact preservation,
+  proportional carry on count change, no phantom gutters on a clean grid).
 
-### B3. Gutterfold gutter marks are one-way
-- In the canvas pointerdown handler:
-  `const nextType = isGutterfoldMode() ? "gutter" : (...)`.
-- In gutterfold mode a mis-click permanently marks a cell as GUTTER with
-  no toggle back (except a full rebuild, which B2 makes destructive).
-  Duplex mode toggles correctly.
-- Fix: make gutterfold clicks toggle gutter ↔ card like duplex.
+### B3. Gutterfold gutter marks are one-way — ✅ fixed
+- Resolution: the canvas pointerdown handler now toggles gutter ↔ card in
+  both workflows (`currentType === "gutter" ? "card" : "gutter"`).
 
-### B4. `activeLine` highlight persists after a drag
-- `pointerdown` sets `state.gridSlicer.activeLine`; `pointerup` and
-  `pointercancel` clear `dragState` but never `activeLine`.
-- `drawGridOverlay` keeps rendering the last-dragged divider in the fat
-  "active" style with enlarged handles until the user clicks empty canvas.
-- Fix: clear `gridSlicer.activeLine` in both `pointerup` and
-  `pointercancel`.
+### B4. `activeLine` highlight persists after a drag — ✅ fixed
+- Resolution: `pointerup` and `pointercancel` both clear
+  `state.gridSlicer.activeLine`.
 
-### B5. Rows/cols label says "lines" but values are region counts
-- `createGridLinesWithinBounds()` divides bounds by the input value, so
-  the value is a cell/region count. Duplex labels it "Grid row lines" /
-  "Grid column lines" (gutterfold correctly says "regions").
-- Both selects also offer a `0` option that just lands on the
-  "must be at least 1" error path.
-- Fix: rename duplex labels to "regions" (or invert the semantics) and
-  drop the `0` options.
+### B5. Rows/cols label says "lines" but values are region counts — ✅ fixed
+- Resolution: duplex labels now read "Grid row regions" / "Grid column
+  regions" (in both `applyWorkflowDefaults()` and `index.html`), and the
+  meaningless `0` option was dropped from both selects.
 
 ## Dead / misleading code
 
-### D1. No-op relabel loop in `applyWorkflowDefaults()`
-- `card.label = card.label === "back" ? "back" : "front"` is an identity
-  transform. If the intent was to reset gutterfold labels on workflow
-  switch, it fails. Remove or implement.
+### D1. No-op relabel loop in `applyWorkflowDefaults()` — ✅ fixed
+- Implemented the apparent intent: switching to gutterfold now resets card
+  labels to `"front"` (labels are recomputed from column roles when the
+  grid is applied).
 
-### D2. Unused `useMetric` in `exportZip()`
-- Declared, never read (the real use is in `populateSizePresetOptions()`).
-  Remove.
+### D2. Unused `useMetric` in `exportZip()` — ✅ removed
 
-### D3. `card.rotation` machinery is unreachable
-- `makeCard` hardcodes `rotation: 0` and nothing mutates it, so the
-  per-card rotation branch in `cropCardToCanvas()` is dead code. Global
-  `exportRotation` handles orientation. Remove (not currently listed in
-  PROGRESS.md's legacy-helpers note).
+### D3. `card.rotation` machinery is unreachable — ✅ removed
+- `makeCard()` no longer sets `rotation`, and the per-card rotation branch
+  in `cropCardToCanvas()` is gone. Global `exportRotation` remains the only
+  orientation mechanism.
 
-### D4. Docs reference directories that don't exist
-- `README.md` and `AGENTS.md` cite `samples/` and `sample output/` for
-  acceptance testing; neither exists in the repo. Restore the folders or
-  fix the references.
+### D4. Docs reference directories that don't exist — ✅ fixed
+- `samples/` and `sample output/` now exist in the repo, each with a
+  README explaining that the actual PDFs/reference outputs are local-only
+  and not committed.
 
 ## Minor / edge cases
 
-- **M1.** `hitTestBandToggle()` uses inclusive bounds on both edges — a
-  click exactly on a divider resolves to the left/upper cell.
-- **M2.** After `loadPdf()`, `selectionReadout` shows "Step 4: Apply the
-  grid…" even though no grid exists; it only becomes "Step 2" after the
-  first canvas click (which silently starts bounds drawing).
-- **M3.** During a ZIP rebuild, the old blob URL stays as the download
-  link `href` until the new one is ready — a stale download is possible
-  mid-build.
-- **M4.** `setZipProgress()` touches `els.exportBtn.classList` without a
-  null guard while sibling functions all guard it.
-- **M5.** Back deduplication uses a 16×16 mean-luminance threshold hash —
-  genuinely different backs with similar averages can collapse. Heuristic
-  by design, but worth documenting in the UI where users see
-  "lossless PNG export" messaging.
-- **M6.** Odd-page duplex documents label every page "front"
-  (`pageRoleByIndex`) — intended, but combined with B3-style one-way
-  editing it means back pages must be fixed one-by-one via the role
-  select.
+- **M1. Inclusive bounds in `hitTestBandToggle()`** — ✅ fixed: the upper
+  edge of each cell is now exclusive, so a click exactly on a divider no
+  longer resolves to the cell on its left/above.
+- **M2. `selectionReadout` shows "Step 4" after `loadPdf()`** — ✅ fixed:
+  `drawCurrentPage()` now shows the Step 2 bounds-drawing guidance while a
+  document is loaded but no grid exists yet.
+- **M3. Stale download link during a ZIP rebuild** — ✅ fixed:
+  `exportZip()` hides the download link and drops the `ready` class at the
+  start of every build; it reappears only when the new ZIP is ready.
+- **M4. `setZipProgress()` missing null guard** — ✅ fixed: uses
+  `els.exportBtn?.classList` like its siblings.
+- **M5. Back deduplication hash can collapse similar backs** — ✅
+  documented: the export panel copy now explains that backs are compared
+  with a lightweight brightness-signature hash. (Heuristic remains by
+  design.)
+- **M6. Odd-page duplex documents label every page "front"** — intended
+  behavior, no code change. With B2/B3 fixed, per-page role and cell-mark
+  corrections are now non-destructive, so the manual fix-up path is safe.
 
-## Suggested grouping for fixes
+## Follow-ups completed alongside the fixes
 
-1. B1 + B4 + M4 — trivial, low-risk, one pass.
-2. B3 — one-line toggle change, verify with gutterfold samples.
-3. B2 — needs a decision on preservation semantics; add test coverage
-   in the style of `tests/export-zip.smoke.test.mjs`.
-4. B5 + D1–D4 — cleanup/docs pass.
+- Extended `tests/export-zip.smoke.test.mjs` to cover the rotation,
+  preset-resize, and single-back export paths (PROGRESS.md P1 item).
+
+Remaining open work lives in `PROGRESS.md` → Follow-up Priorities
+(large-PDF memory testing, touch hit-target tuning, unused legacy helper
+removal, `POINTS_PER_IN` constant, second-PDF loading decision).

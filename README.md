@@ -124,7 +124,11 @@ resources are replaced with local copies.
 - `CNAME` — GitHub Pages custom domain (`extractor.gonzhome.us`).
 - `AGENTS.md` — implementation map and coding guidance for contributors.
 - `PROGRESS.md` — current status, constraints, and follow-up work.
-- `samples/` and `sample output/` — manual acceptance-test material.
+- `TODO.md` — resolved bug/cleanup log from the 2026 code review.
+- `tests/` — Node smoke tests (`export-zip.smoke.test.mjs`,
+  `grid-rebuild.test.mjs`) with DOM/canvas stubs.
+- `samples/` and `sample output/` — manual acceptance-test material (the
+  folders carry READMEs; the PDFs and reference outputs are local-only).
 
 ## Deployment
 

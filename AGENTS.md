@@ -26,8 +26,10 @@ no build step or application backend, and is deployed through GitHub Pages at
   documentation.
 - `PROGRESS.md` — current implementation status, constraints, and follow-up
   work.
-- `samples/` and `sample output/` — manual acceptance-test inputs and reference
-  output.
+- `TODO.md` — resolved bug/cleanup log from the 2026 code review.
+- `tests/` — Node smoke tests with DOM/canvas stubs (see Validation).
+- `samples/` and `sample output/` — manual acceptance-test folders; each
+  carries a README and the actual PDFs/reference outputs are local-only.
 
 ## Runtime Dependencies
 
@@ -224,10 +226,11 @@ without wiring and testing them first.
 ## Validation
 
 A Node smoke test covers the ZIP export path (success, failure recovery, and
-retry after failure):
+retry after failure, plus the rotation/preset/single-back paths), and a second
+test covers gutter-mark preservation across grid rebuilds:
 
 ```bash
-node --test tests/export-zip.smoke.test.mjs
+node --test tests/export-zip.smoke.test.mjs tests/grid-rebuild.test.mjs
 ```
 
 It imports a copy of `app.js` with the CDN URLs mapped to local stubs

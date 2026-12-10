@@ -91,8 +91,14 @@ content and image processing in the browser.
   `insertGridLineAtPoint()` are not connected to current UI events.
 - Page-role logic still contains a `mixed` branch internally, but the current
   selector exposes only fronts and backs.
+- Rebuilding the grid from the rows/cols controls preserves manual gutter
+  marks proportionally (`inheritCellTypeMarks()`); detected bands are unioned
+  with carried marks, so toggling a carried gutter off is the way to clear it.
+- Back deduplication compares 16×16 brightness-signature hashes; near-identical
+  backs collapse by design (documented in the export panel copy).
 - Image quality and grid behavior should be validated manually with `samples/`
-  and `sample output/` before releases.
+  and `sample output/` before releases. Both folders exist in the repo with
+  READMEs; the PDFs and reference outputs themselves are local-only.
 
 ## Follow-up Priorities
 
