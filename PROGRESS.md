@@ -96,6 +96,8 @@ content and image processing in the browser.
 
 ## Follow-up Priorities
 
+Tracked bug-by-bug in `TODO.md` (recorded from the 2026 code review).
+
 ### P1 — reliability
 
 - ~~Add repeatable acceptance coverage for the export path~~ — the ZIP export
