@@ -156,9 +156,8 @@
           </label>
 
           <label>
-            <span id="grid-rows-label">Grid row lines</span>
+            <span id="grid-rows-label">Grid row regions</span>
             <select id="grid-rows-input">
-              <option value="0">0</option>
               <option value="1">1</option>
               <option value="2">2</option>
               <option value="3" selected>3</option>
@@ -173,9 +172,8 @@
           </label>
 
           <label>
-            <span id="grid-cols-label">Grid column lines</span>
+            <span id="grid-cols-label">Grid column regions</span>
             <select id="grid-cols-input">
-              <option value="0">0</option>
               <option value="1">1</option>
               <option value="2">2</option>
               <option value="3" selected>3</option>
@@ -265,7 +263,8 @@
         </div>
         <p>
           Exports PNG files in <code>fronts/</code> and <code>backs/</code>. Duplicate backs are
-          collapsed to a single file.
+          collapsed to a single file — backs are compared with a lightweight
+          brightness-signature hash, so near-identical backs count as duplicates.
         </p>
         <label class="export-option">
           <input id="single-back-toggle" type="checkbox" />

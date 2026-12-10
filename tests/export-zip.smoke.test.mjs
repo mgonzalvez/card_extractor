@@ -47,7 +47,6 @@ function makeCard(label) {
     w: 300,
     h: 420,
     label,
-    rotation: 0,
     source: "grid",
   };
 }
@@ -63,6 +62,8 @@ function resetExportControls() {
   els.sizePresetSelect.value = "native";
   els.singleBackToggle.checked = false;
   els.unitToggle.checked = false;
+  state.exportRotation.front = 0;
+  state.exportRotation.back = 0;
 }
 
 test("exportZip succeeds: files land in the ZIP and the UI reports ready", async () => {
@@ -139,6 +140,29 @@ test("exportZip works again after a failed attempt", async () => {
     zip.files.map((f) => f.path),
     ["fronts/001_front.png"],
   );
+  assert.equal(els.exportBtn.disabled, false);
+  assert.equal(els.exportBtnLabel.textContent, "ZIP Ready");
+  assert.equal(els.engineStatus.textContent, "ZIP ready");
+});
+
+test("exportZip runs the rotation + preset + single-back paths end to end", async () => {
+  resetExportControls();
+  els.sizePresetSelect.value = "poker";
+  els.singleBackToggle.checked = true;
+  state.exportRotation.front = 90;
+  state.exportRotation.back = 270;
+  state.pages = [
+    makePage({ number: 1, role: "front", cards: [makeCard("front"), makeCard("front")] }),
+    makePage({ number: 2, role: "back", cards: [makeCard("back"), makeCard("back")] }),
+  ];
+
+  await exportZip();
+
+  const zip = JSZipStub.lastInstance;
+  assert.ok(zip, "JSZip was never instantiated");
+  const paths = zip.files.map((f) => f.path);
+  // Single-back mode replaces per-back deduplication with one best candidate.
+  assert.deepEqual(paths, ["fronts/001_front.png", "fronts/002_front.png", "backs/001_back.png"]);
   assert.equal(els.exportBtn.disabled, false);
   assert.equal(els.exportBtnLabel.textContent, "ZIP Ready");
   assert.equal(els.engineStatus.textContent, "ZIP ready");

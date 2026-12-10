@@ -200,7 +200,7 @@ function updateWorkflowCopy() {
     return;
   }
   els.workflowTip.innerHTML =
-    "Tip: if you change rows/columns after drawing the area, click <strong>Start Over Grid</strong> and redraw so the new structure is applied.";
+    "Tip: you can change rows/columns after drawing the area — the grid rebuilds in place and keeps your gutter marks. Use <strong>Start Over Grid</strong> only to redraw the layout area.";
 }
 
 function applyWorkflowDefaults() {
@@ -208,10 +208,10 @@ function applyWorkflowDefaults() {
   if (els.gridRowsInput) els.gridRowsInput.value = String(cfg.rows);
   if (els.gridColsInput) els.gridColsInput.value = String(cfg.cols);
   if (els.gridRowsLabel) {
-    els.gridRowsLabel.textContent = isGutterfoldMode() ? "Grid row regions" : "Grid row lines";
+    els.gridRowsLabel.textContent = "Grid row regions";
   }
   if (els.gridColsLabel) {
-    els.gridColsLabel.textContent = isGutterfoldMode() ? "Grid column regions" : "Grid column lines";
+    els.gridColsLabel.textContent = "Grid column regions";
   }
   updateWorkflowCopy();
   const gutterfold = isGutterfoldMode();
@@ -232,7 +232,7 @@ function applyWorkflowDefaults() {
     for (const page of state.pages) {
       page.role = "front";
       for (const card of page.cards) {
-        card.label = card.label === "back" ? "back" : "front";
+        card.label = "front";
       }
     }
     syncStats();
@@ -279,9 +279,9 @@ function setZipProgress(progress, label = "Build ZIP", active = false) {
     els.exportBtnLabel.textContent = label;
   }
   if (active) {
-    els.exportBtn.classList.add("in-progress");
+    els.exportBtn?.classList.add("in-progress");
   } else {
-    els.exportBtn.classList.remove("in-progress");
+    els.exportBtn?.classList.remove("in-progress");
   }
 }
 
@@ -321,7 +321,6 @@ function makeCard(rect, label = "front", source = "auto") {
     w: rect.w,
     h: rect.h,
     label,
-    rotation: 0,
     source,
   };
 }
@@ -734,6 +733,29 @@ function getRefGridBoundsPx() {
   };
 }
 
+function inheritCellTypeMarks(previous, baseTypes) {
+  // Bug B2: rebuilding the grid from the rows/cols controls used to discard
+  // manual gutter marks. Proportionally carry each old cell's mark onto the
+  // new grid so exclusions survive count changes, and union with the freshly
+  // detected bands so auto-gutters are never lost.
+  if (!Array.isArray(previous) || !previous.length || !Array.isArray(baseTypes) || !baseTypes.length) {
+    return baseTypes;
+  }
+  const rows = baseTypes.length;
+  const cols = baseTypes[0]?.length || 0;
+  const prevRows = previous.length;
+  const prevCols = Math.max(...previous.map((row) => (Array.isArray(row) ? row.length : 0)));
+  if (!rows || !cols || !prevRows || !prevCols) return baseTypes;
+  return baseTypes.map((row, r) =>
+    row.map((cell, c) => {
+      if (cell === "gutter") return "gutter";
+      const pr = Math.min(prevRows - 1, Math.floor((r * prevRows) / rows));
+      const pc = Math.min(prevCols - 1, Math.floor((c * prevCols) / cols));
+      return previous[pr]?.[pc] === "gutter" ? "gutter" : "card";
+    }),
+  );
+}
+
 function rebuildGridStructureFromControls() {
   const bounds = getRefGridBoundsPx();
   if (!bounds) return false;
@@ -742,8 +764,12 @@ function rebuildGridStructureFromControls() {
     setEngineStatus("Grid rows and columns must both be at least 1");
     return false;
   }
+  const prevCellTypes = Array.isArray(state.gridSlicer.cellTypes)
+    ? state.gridSlicer.cellTypes.map((row) => [...row])
+    : [];
   const refPage = state.pages[state.gridSlicer.refPageIdx];
   const configured = applyGutterfoldAutoBands(refPage, bounds, lines);
+  configured.cellTypes = inheritCellTypeMarks(prevCellTypes, configured.cellTypes);
   state.gridSlicer.xLines = configured.xLines;
   state.gridSlicer.yLines = configured.yLines;
   state.gridSlicer.xNorm = configured.xLines.map((v) => v / refPage.canvas.width);
@@ -803,10 +829,14 @@ function hitTestBandToggle(mx, my) {
   let c = -1;
   let r = -1;
   for (let i = 0; i < lines.x.length - 1; i += 1) {
-    if (px >= lines.x[i] && px <= lines.x[i + 1]) { c = i; break; }
+    // M1: the upper edge is exclusive so a click exactly on a divider does
+    // not resolve to the cell on its left/above.
+    const last = i === lines.x.length - 2;
+    if (px >= lines.x[i] && (px < lines.x[i + 1] || last)) { c = i; break; }
   }
   for (let j = 0; j < lines.y.length - 1; j += 1) {
-    if (py >= lines.y[j] && py <= lines.y[j + 1]) { r = j; break; }
+    const last = j === lines.y.length - 2;
+    if (py >= lines.y[j] && (py < lines.y[j + 1] || last)) { r = j; break; }
   }
   if (c < 0 || r < 0) return null;
   return { row: r, col: c };
@@ -1216,6 +1246,10 @@ function drawCurrentPage() {
     els.selectionReadout.textContent = isGutterfoldMode()
       ? "Step 3: Drag divider lines, then click any missed gutter band to mark it as GUTTER."
       : "Step 3: Drag divider lines, then click spacing regions you want excluded.";
+  } else if (!state.gridSlicer.active && state.pages.length) {
+    // M2: a freshly loaded PDF has no grid yet, so this is still the
+    // bounds-drawing step, not the apply step.
+    els.selectionReadout.textContent = "Step 2: Click and drag on the page to draw a box around the full card layout area.";
   } else {
     els.selectionReadout.textContent = "Step 4: Apply the grid to all pages, then build ZIP.";
   }
@@ -1313,23 +1347,6 @@ function cropCardToCanvas(pageCanvas, card, bleedPx = 0) {
   out.height = sh;
   const octx = out.getContext("2d");
   octx.drawImage(pageCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
-
-  if (card.rotation !== 0) {
-    const rr = document.createElement("canvas");
-    const rctx = rr.getContext("2d");
-    const quarterTurns = (((card.rotation / 90) % 4) + 4) % 4;
-    if (quarterTurns % 2 === 1) {
-      rr.width = out.height;
-      rr.height = out.width;
-    } else {
-      rr.width = out.width;
-      rr.height = out.height;
-    }
-    rctx.translate(rr.width / 2, rr.height / 2);
-    rctx.rotate((card.rotation * Math.PI) / 180);
-    rctx.drawImage(out, -out.width / 2, -out.height / 2);
-    return rr;
-  }
 
   return out;
 }
@@ -1438,7 +1455,9 @@ function scoreBackCandidate(page, card) {
 async function exportZip() {
   setBusy(true, "Building ZIP...");
   setZipProgress(0.02, "Building ZIP 0%", true);
+  // M3: hide the previous download so a stale ZIP cannot be fetched mid-build.
   els.downloadLink.classList.remove("ready");
+  els.downloadLink.hidden = true;
   try {
     await buildCardZip();
     setZipProgress(1, "ZIP Ready", false);
@@ -1459,7 +1478,6 @@ async function buildCardZip() {
 
   const bleedIn = 0;
   const preset = els.sizePresetSelect.value;
-  const useMetric = !!els.unitToggle?.checked;
   const singleBackOnly = !!els.singleBackToggle?.checked;
 
   let frontIndex = 1;
@@ -1720,7 +1738,7 @@ function bindEvents() {
     if (bandHit && state.gridSlicer.refPageIdx === state.currentPageIdx) {
       if (!state.gridSlicer.cellTypes?.[bandHit.row]) return;
       const currentType = state.gridSlicer.cellTypes?.[bandHit.row]?.[bandHit.col] || "card";
-      const nextType = isGutterfoldMode() ? "gutter" : (currentType === "gutter" ? "card" : "gutter");
+      const nextType = currentType === "gutter" ? "card" : "gutter";
       state.gridSlicer.cellTypes[bandHit.row][bandHit.col] = nextType;
       if (state.gridSlicer.showSlices) {
         const lines = denormalizeGridForPage(state.currentPageIdx);
@@ -1809,6 +1827,7 @@ function bindEvents() {
   });
 
   els.pageCanvas.addEventListener("pointerup", () => {
+    state.gridSlicer.activeLine = null;
     const page = getPage();
     if (state.dragState?.type === "grid-bounds") {
       const b = state.dragState.bounds;
@@ -1837,6 +1856,7 @@ function bindEvents() {
 
   els.pageCanvas.addEventListener("pointercancel", () => {
     state.dragState = null;
+    state.gridSlicer.activeLine = null;
     if (state.gridSlicer.awaitingBounds && state.gridSlicer.refPageIdx === state.currentPageIdx) {
       els.pageCanvas.style.cursor = "crosshair";
       return;
@@ -1853,6 +1873,9 @@ function bindEvents() {
 
 function populateSizePresetOptions() {
   const useMetric = !!els.unitToggle?.checked;
+  if (els.unitLabel) {
+    els.unitLabel.textContent = useMetric ? "Units: Metric (mm)" : "Units: Imperial (inches)";
+  }
   if (!els.sizePresetSelect) return;
   const current = els.sizePresetSelect.value;
   els.sizePresetSelect.innerHTML = "";
@@ -1888,5 +1911,6 @@ async function init() {
 
 init();
 
-// Test-only surface used by tests/export-zip.smoke.test.mjs. Not used by the UI.
-export const __testHooks = { state, els, exportZip };
+// Test-only surface used by tests/export-zip.smoke.test.mjs and
+// tests/grid-rebuild.test.mjs. Not used by the UI.
+export const __testHooks = { state, els, exportZip, rebuildGridStructureFromControls };
