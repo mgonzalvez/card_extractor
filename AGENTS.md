@@ -223,8 +223,16 @@ without wiring and testing them first.
 
 ## Validation
 
-There is currently no automated test suite or package-script lint step. Before
-shipping a change:
+A Node smoke test covers the ZIP export path (success, failure recovery, and
+retry after failure):
+
+```bash
+node --test tests/export-zip.smoke.test.mjs
+```
+
+It imports a copy of `app.js` with the CDN URLs mapped to local stubs
+(`tests/stubs/`) and a minimal DOM stub (`tests/dom-stub.mjs`). There are no
+other automated tests or package-script lint steps. Before shipping a change:
 
 1. Serve the app over HTTP.
 2. Test both duplex and gutterfold inputs from `samples/`.

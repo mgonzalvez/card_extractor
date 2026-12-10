@@ -79,7 +79,9 @@ content and image processing in the browser.
   changes display labels.
 - Runtime libraries and analytics are remote resources, so the deployed app is
   not fully offline.
-- There are no automated tests, lint scripts, or build-time checks.
+- Automated coverage is limited to the export ZIP smoke test
+  (`node --test tests/export-zip.smoke.test.mjs`); there are no lint scripts
+  or build-time checks.
 
 ## Maintenance Notes
 
@@ -96,9 +98,9 @@ content and image processing in the browser.
 
 ### P1 — reliability
 
-- Add repeatable acceptance coverage for grid normalization, duplex role
-  assignment, gutterfold classification, rotations, preset dimensions, and
-  duplicate-back export.
+- ~~Add repeatable acceptance coverage for the export path~~ — the ZIP export
+  smoke test (`tests/export-zip.smoke.test.mjs`) now covers success, failure
+  recovery, and retry; extend it to rotations, presets, and single-back mode.
 - Test memory and responsiveness with large PDFs and define a supported
   document-size expectation.
 - Continue tuning line hit targets and drag behavior for mouse and touch.

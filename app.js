@@ -1439,7 +1439,20 @@ async function exportZip() {
   setBusy(true, "Building ZIP...");
   setZipProgress(0.02, "Building ZIP 0%", true);
   els.downloadLink.classList.remove("ready");
+  try {
+    await buildCardZip();
+    setZipProgress(1, "ZIP Ready", false);
+    setEngineStatus("ZIP ready", true);
+  } catch (err) {
+    console.error(err);
+    setZipProgress(0, "Build ZIP", false);
+    setEngineStatus("ZIP build failed: " + (err?.message || String(err)));
+  } finally {
+    setBusy(false);
+  }
+}
 
+async function buildCardZip() {
   const zip = new JSZip();
   const frontsFolder = zip.folder("fronts");
   const backsFolder = zip.folder("backs");
@@ -1518,9 +1531,6 @@ async function exportZip() {
   els.downloadLink.href = state.downloadUrl;
   els.downloadLink.hidden = false;
   els.downloadLink.classList.add("ready");
-  setZipProgress(1, "ZIP Ready", false);
-  setEngineStatus("ZIP ready", true);
-  setBusy(false);
 }
 function bindEvents() {
   if (els.zoom1xBtn) els.zoom1xBtn.addEventListener("click", () => setPreviewZoom(1));
@@ -1877,3 +1887,6 @@ async function init() {
 }
 
 init();
+
+// Test-only surface used by tests/export-zip.smoke.test.mjs. Not used by the UI.
+export const __testHooks = { state, els, exportZip };
