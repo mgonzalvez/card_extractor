@@ -23,7 +23,7 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="preconnect" href="https://static.cloudflareinsights.com" crossorigin />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=20261210" />
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -96,13 +96,14 @@
           </p>
         </div>
         <svg class="intro-figure" viewBox="0 0 248 200" role="img" aria-label="Diagram: a PDF sheet divided by a dashed card grid, with one sliced card pulled out">
-          <g class="fig-crop" fill="none">
+          <!-- Presentation attributes are light-theme fallbacks; styles.css overrides them. Without them a stale/missing stylesheet leaves SVG rects at their default black fill. -->
+          <g class="fig-crop" fill="none" stroke="#737d8e" stroke-width="1.1">
             <path d="M34 14v-8M24 24h-8M166 14v-8M176 24h8M34 186v8M24 176h-8M166 186v8M176 176h8" />
           </g>
-          <rect class="fig-sheet" x="34" y="24" width="132" height="152" rx="3" />
-          <path class="fig-grid" fill="none" d="M78 24v152M122 24v152M34 75h132M34 125h132" />
-          <path class="fig-cut" fill="none" d="M166 100h24" />
-          <rect class="fig-card" x="190" y="71" width="42" height="58" rx="4" />
+          <rect class="fig-sheet" x="34" y="24" width="132" height="152" rx="3" fill="#ffffff" stroke="#cdd4e0" stroke-width="1.4" />
+          <path class="fig-grid" fill="none" stroke="#2456b8" stroke-width="1.1" stroke-dasharray="5 4" opacity="0.5" d="M78 24v152M122 24v152M34 75h132M34 125h132" />
+          <path class="fig-cut" fill="none" stroke="#737d8e" stroke-width="1.1" stroke-dasharray="3 3" d="M166 100h24" />
+          <rect class="fig-card" x="190" y="71" width="42" height="58" rx="4" fill="#edf1fa" stroke="#2456b8" stroke-width="1.5" />
         </svg>
       </section>
 
