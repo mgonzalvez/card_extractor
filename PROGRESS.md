@@ -1,6 +1,6 @@
 # Martin's Card Extractor — Project Status
 
-Last updated: 2026-07-25
+Last updated: 2026-12-10
 
 ## Product Direction
 
@@ -20,9 +20,10 @@ content and image processing in the browser.
 - GitHub Pages deployment uses the custom domain
   `https://extractor.gonzhome.us`.
 - Cloudflare Web Analytics is enabled.
-- The interface uses the same sticky top frame, system typography, blue-violet
-  tokens, translucent surfaces, responsive light/dark themes, icon theme
-  control, and Related Sites dropdown as BoardSplitter and Card Formatter.
+- The interface keeps the shared sticky top frame and system typography, with
+  responsive light/dark themes, icon theme control, and Related Sites dropdown.
+  Panels are opaque with a flat denim-blue accent (see the 2026-12 design
+  milestone); the sticky header and dropdown keep translucent surfaces.
 - Redundant external-site button rows were removed from the hero and footer;
   cross-site navigation now lives in the single dropdown.
 
@@ -67,6 +68,20 @@ content and image processing in the browser.
   higher-fidelity rendering/export were completed.
 - **2026-07:** Project documentation was reconciled with the current
   implementation, and the UI was aligned with BoardSplitter and Card Formatter.
+- **2026-12:** Cleared every open item from `TODO.md` (unit-label sync,
+  gutter-mark preservation across rebuilds, two-way gutterfold cell toggles,
+  active-line cleanup, region-count labels, dead-code removal, and the M1–M5
+  edge cases). Added `tests/grid-rebuild.test.mjs`, extended the export smoke
+  test to rotations/presets/single-back, and added local-only `samples/` and
+  `sample output/` placeholder folders referenced by the docs. Applied a
+  web-design-guidelines audit (skip link, live regions, focus rings,
+  keyboard-reachable inputs) and a design pass away from the generic template
+  look: marketing hero replaced with a compact intro band and slicing diagram,
+  blue→violet gradients replaced by a flat mature denim-blue accent, panels
+  de-glassed to opaque surfaces with tighter radii, decorative background grid
+  removed (alignment grid now lives on the canvas stage), fractional font
+  weights normalized, mono type for technical readouts, and print-shop motifs
+  (crop marks, dashed cut lines, step-number badges) introduced.
 
 ## Current Constraints
 
@@ -102,20 +117,25 @@ content and image processing in the browser.
 
 ## Follow-up Priorities
 
-Tracked bug-by-bug in `TODO.md` (recorded from the 2026 code review).
+Tracked bug-by-bug in `TODO.md` (all items from the 2026 code review are now
+resolved).
 
 ### P1 — reliability
 
 - ~~Add repeatable acceptance coverage for the export path~~ — the ZIP export
-  smoke test (`tests/export-zip.smoke.test.mjs`) now covers success, failure
-  recovery, and retry; extend it to rotations, presets, and single-back mode.
+  smoke test (`tests/export-zip.smoke.test.mjs`) covers success, failure
+  recovery, retry, and the rotation/preset/single-back paths.
+- ~~Regression coverage for grid rebuilds~~ — `tests/grid-rebuild.test.mjs`
+  covers gutter-mark preservation across rows/cols changes.
 - Test memory and responsiveness with large PDFs and define a supported
   document-size expectation.
 - Continue tuning line hit targets and drag behavior for mouse and touch.
 
 ### P2 — maintainability
 
-- Remove or wire the unused grid helpers and legacy state fields.
+- ~~Remove the unreachable `card.rotation` machinery~~ — done; the remaining
+  unused grid helpers (`normalizeBandTypes()`, `toggleBandType()`,
+  `insertGridLineAtPoint()`) and legacy state fields are still open.
 - Replace repeated PDF point literals with a named conversion constant.
 - Decide whether loading a new PDF should be supported without a full refresh.
 

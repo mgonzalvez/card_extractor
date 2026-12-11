@@ -208,8 +208,14 @@ without wiring and testing them first.
 ## Shared UI Pattern
 
 - The top frame follows BoardSplitter and Card Formatter: a sticky translucent
-  header, gradient brand mark, compact product name/subtitle, Related Sites
+  header, flat brand mark, compact product name/subtitle, Related Sites
   dropdown, and icon theme switch.
+- Below the header the design intentionally diverges from the sibling sites:
+  opaque panels with hairline borders, modest radii (12px max), a flat mature
+  denim-blue accent with no gradients, and a compact intro band with an inline
+  slicing diagram instead of a marketing hero. Technical readouts (status
+  pill, grid readout, stat values) use the system mono stack; the alignment
+  grid lives on the canvas stage only.
 - Theme state is applied to `document.documentElement.dataset.theme` before the
   stylesheet loads to avoid a light-theme flash. `applyTheme()` keeps the root,
   body, theme-color metadata, accessible toggle label, and stored preference in
@@ -218,8 +224,8 @@ without wiring and testing them first.
   it on outside clicks, Escape, and destination selection.
 - The Related Sites dropdown is the only cross-site navigation list. Do not
   restore duplicate top or footer button rows.
-- Shared visual tokens use blue/violet accents, translucent layered surfaces,
-  a subtle background grid, 26px primary panel radii, and the system font stack.
+- Shared visual tokens: blue accents, translucent layered surfaces only where
+  they are functional (sticky header, dropdown), and the system font stack.
 - At narrow breakpoints the subtitle and Related Sites text progressively
   collapse while the icons remain available.
 
