@@ -207,6 +207,11 @@ without wiring and testing them first.
 
 ## Shared UI Pattern
 
+This project is the **reference implementation** of the portfolio design
+standard (`../DESIGN-STANDARD.md`): mature denim-blue tokens, opaque panels,
+print-shop motifs, and the accessibility baseline live here first and propagate
+to the other PnP sites from this code.
+
 - The top frame follows BoardSplitter and Card Formatter: a sticky translucent
   header, flat brand mark, compact product name/subtitle, Related Sites
   dropdown, and icon theme switch.

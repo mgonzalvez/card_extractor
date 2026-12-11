@@ -81,7 +81,8 @@ content and image processing in the browser.
   de-glassed to opaque surfaces with tighter radii, decorative background grid
   removed (alignment grid now lives on the canvas stage), fractional font
   weights normalized, mono type for technical readouts, and print-shop motifs
-  (crop marks, dashed cut lines, step-number badges) introduced.
+  (crop marks, dashed cut lines, step-number badges) introduced. The resulting
+  design language was extracted into the portfolio-wide `../DESIGN-STANDARD.md`.
 
 ## Current Constraints
 
