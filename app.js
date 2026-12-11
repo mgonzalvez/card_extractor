@@ -131,9 +131,16 @@ function setEngineStatus(text, good = false) {
 
 function updateZoomUi() {
   const z = state.previewZoom || 1;
-  if (els.zoom1xBtn) els.zoom1xBtn.classList.toggle("active", z === 1);
-  if (els.zoom2xBtn) els.zoom2xBtn.classList.toggle("active", z === 2);
-  if (els.zoom4xBtn) els.zoom4xBtn.classList.toggle("active", z === 4);
+  const buttons = [
+    [els.zoom1xBtn, 1],
+    [els.zoom2xBtn, 2],
+    [els.zoom4xBtn, 4],
+  ];
+  for (const [btn, level] of buttons) {
+    if (!btn) continue;
+    btn.classList.toggle("active", z === level);
+    btn.setAttribute("aria-pressed", String(z === level));
+  }
 }
 
 function setPreviewZoom(level) {
@@ -273,7 +280,7 @@ function setBusy(on, label = "Working…") {
 function setZipProgress(progress, label = "Build ZIP", active = false) {
   const pct = Math.max(0, Math.min(1, progress));
   if (els.exportProgressFill) {
-    els.exportProgressFill.style.width = Math.round(pct * 100) + "%";
+    els.exportProgressFill.style.transform = "scaleX(" + pct + ")";
   }
   if (els.exportBtnLabel) {
     els.exportBtnLabel.textContent = label;
@@ -1217,18 +1224,30 @@ function getPage() {
   return state.pages[state.currentPageIdx];
 }
 
-function drawCurrentPage() {
-  const page = getPage();
-  if (!page?.canvas) return;
+let wrapMetricsCache = null;
 
+function readWrapMetrics() {
   const wrap = els.pageCanvas.parentElement;
   const wrapStyles = wrap ? getComputedStyle(wrap) : null;
   const padX = wrapStyles
     ? (parseFloat(wrapStyles.paddingLeft || "0") + parseFloat(wrapStyles.paddingRight || "0"))
     : 24;
-  const wrapW = wrap ? Math.max(260, wrap.clientWidth - padX) : window.innerWidth - 36;
-  const viewportW = Math.max(320, window.innerWidth - 36);
-  const availableW = Math.min(wrapW, viewportW);
+  return {
+    wrapW: wrap ? Math.max(260, wrap.clientWidth - padX) : window.innerWidth - 36,
+    viewportW: Math.max(320, window.innerWidth - 36),
+  };
+}
+
+function drawCurrentPage() {
+  const page = getPage();
+  if (!page?.canvas) return;
+
+  // Cache layout reads while a pointer drag is active to avoid measuring
+  // (and forcing reflow) on every pointermove frame.
+  const metrics = state.dragState
+    ? (wrapMetricsCache || (wrapMetricsCache = readWrapMetrics()))
+    : (wrapMetricsCache = readWrapMetrics());
+  const availableW = Math.min(metrics.wrapW, metrics.viewportW);
   const fit = Math.max(0.1, (availableW / page.canvas.width) * (state.previewZoom || 1));
   state.canvasScale = fit;
 
@@ -1453,7 +1472,7 @@ function scoreBackCandidate(page, card) {
 }
 
 async function exportZip() {
-  setBusy(true, "Building ZIP...");
+  setBusy(true, "Building ZIP…");
   setZipProgress(0.02, "Building ZIP 0%", true);
   // M3: hide the previous download so a stale ZIP cannot be fetched mid-build.
   els.downloadLink.classList.remove("ready");
@@ -1586,7 +1605,7 @@ function bindEvents() {
     const file = ev.target.files?.[0];
     if (!file) return;
     setWorkflowType(workflowType);
-    setBusy(true, "Loading PDF...");
+    setBusy(true, "Loading PDF…");
     try {
       await loadPdf(file);
       setEngineStatus("Ready", true);
@@ -1631,7 +1650,7 @@ function bindEvents() {
       state.gutterfoldFrontColumn = els.gutterfoldFrontColumnSelect.value === "right" ? "right" : "left";
       if (!isGutterfoldMode()) return;
       if (state.gridSlicer.showSlices) {
-        setBusy(true, "Updating front/back mapping...");
+        setBusy(true, "Updating front/back mapping…");
         try {
           await applyGridToAllPages();
           syncStats();
@@ -1653,7 +1672,7 @@ function bindEvents() {
   }
 
   const runApplyGridAll = async () => {
-    setBusy(true, "Applying grid to all pages...");
+    setBusy(true, "Applying grid to all pages…");
     try {
       const result = await applyGridToAllPages();
       syncStats();
@@ -1688,6 +1707,13 @@ function bindEvents() {
   window.addEventListener("resize", () => {
     const page = getPage();
     if (page?.canvas) drawCurrentPage();
+  });
+
+  // A loaded PDF and tuned grid cannot be restored after a refresh.
+  window.addEventListener("beforeunload", (ev) => {
+    if (!state.hasActiveDocument) return;
+    ev.preventDefault();
+    ev.returnValue = "";
   });
 
   els.pageCanvas.addEventListener("pointerdown", (ev) => {

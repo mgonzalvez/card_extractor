@@ -120,8 +120,11 @@ select {
 
 button,
 select,
-input[type="checkbox"] {
+input[type="checkbox"],
+.btn,
+.download {
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 button:focus-visible,
@@ -131,6 +134,41 @@ summary:focus-visible,
 a:focus-visible {
   outline: none;
   box-shadow: var(--focus);
+}
+
+/* Box-shadow rings vanish in forced-colors mode; restore a real outline. */
+@media (forced-colors: active) {
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  summary:focus-visible,
+  a:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 12px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  background: var(--accent);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.skip-link:focus-visible {
+  top: 12px;
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+#main-content {
+  scroll-margin-top: 90px;
 }
 
 /* ===== Sticky application frame ===== */
@@ -150,6 +188,8 @@ a:focus-visible {
   min-height: 76px;
   margin: 0 auto;
   padding: 12px clamp(16px, 3vw, 34px);
+  padding-left: max(clamp(16px, 3vw, 34px), env(safe-area-inset-left));
+  padding-right: max(clamp(16px, 3vw, 34px), env(safe-area-inset-right));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -435,6 +475,7 @@ h1 {
   font-weight: 760;
   line-height: 0.98;
   letter-spacing: -0.055em;
+  text-wrap: balance;
 }
 
 .hero-copy {
@@ -472,6 +513,7 @@ h2 {
   font-size: clamp(1.25rem, 2vw, 1.55rem);
   font-weight: 720;
   letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 
 h3 {
@@ -543,8 +585,23 @@ h3 {
   box-shadow: 0 14px 34px rgba(23, 105, 255, 0.11);
 }
 
+/* Visually hidden but keyboard-reachable; the drop zone shows focus-within. */
 .file-drop input {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.file-drop:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus);
 }
 
 .file-drop strong,
@@ -731,6 +788,10 @@ input:disabled {
   transform: translateX(21px);
 }
 
+.switch input:focus-visible + .slider {
+  box-shadow: var(--focus);
+}
+
 /* ===== Workflow guidance ===== */
 .workflow-note {
   margin: 0 0 14px;
@@ -885,6 +946,7 @@ input:disabled {
 .stats-list strong {
   color: var(--ink);
   font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .bottom-apply-row {
@@ -952,11 +1014,13 @@ input:disabled {
 }
 
 #export-progress-fill {
-  width: 0;
+  width: 100%;
   height: 100%;
   display: block;
   background: #fff;
-  transition: width 120ms linear;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 120ms linear;
 }
 
 .zip-btn.in-progress {
@@ -978,6 +1042,7 @@ input:disabled {
 /* ===== Footer ===== */
 .footer-note {
   padding: 18px 12px 26px;
+  padding-bottom: max(26px, env(safe-area-inset-bottom));
   color: var(--muted);
   font-size: 0.8rem;
   text-align: center;
@@ -1019,7 +1084,7 @@ input:disabled {
 
   .header-inner {
     min-height: 64px;
-    padding: 10px 14px;
+    padding: 10px max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
   }
 
   .brand {

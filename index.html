@@ -21,12 +21,15 @@
       })();
     </script>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="preconnect" href="https://static.cloudflareinsights.com" crossorigin />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
     <header class="app-header">
       <div class="header-inner">
-        <a class="brand" href="#" aria-label="Card Extractor home">
+        <div class="brand">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none">
               <rect x="4" y="3" width="11" height="15" rx="2.5" />
@@ -39,7 +42,7 @@
             <strong>Card Extractor</strong>
             <span>Precise card slicing for print &amp; play</span>
           </span>
-        </a>
+        </div>
 
         <div class="header-actions">
           <details id="related-sites-menu" class="related-sites-menu">
@@ -83,7 +86,7 @@
       </div>
     </header>
 
-    <main class="app-shell">
+    <main class="app-shell" id="main-content">
       <section class="hero">
         <p class="eyebrow">Private · precise · in browser</p>
         <h1>Slice print-and-play PDF files down to individual card images</h1>
@@ -95,7 +98,7 @@
       <section class="panel" id="upload-panel">
         <div class="panel-head">
           <h2>1. Upload PDF</h2>
-          <span class="status-pill" id="engine-status">Loading engines…</span>
+          <span class="status-pill" id="engine-status" role="status">Loading engines…</span>
         </div>
         <div class="upload-grid" role="group" aria-label="Choose one upload format for this session">
           <label class="file-drop upload-choice" for="pdf-input-duplex">
@@ -116,8 +119,8 @@
         <div class="panel-head">
           <h2>2. Build Grid Slicer</h2>
           <div class="inline-actions">
-            <button id="reset-grid-btn" class="btn ghost">Start Over Grid</button>
-            <button id="apply-grid-btn" class="btn solid">Apply Grid to All Pages</button>
+            <button id="reset-grid-btn" class="btn ghost" type="button">Start Over Grid</button>
+            <button id="apply-grid-btn" class="btn solid" type="button">Apply Grid to All Pages</button>
           </div>
         </div>
         <div class="workflow-note">
@@ -130,7 +133,7 @@
           </ol>
         </div>
         <p class="workflow-tip" id="workflow-tip">
-          Tip: if you change rows/columns after drawing the area, click <strong>Start Over Grid</strong> and redraw so the new structure is applied.
+          Tip: you can change rows/columns after drawing the area — the grid rebuilds in place and keeps your gutter marks. Use <strong>Start Over Grid</strong> only to redraw the layout area.
         </p>
 
         <div class="controls-grid">
@@ -187,13 +190,13 @@
             </select>
           </label>
 
-          <div class="toggle-row">
-            <label class="switch">
-              <input id="unit-toggle" type="checkbox" />
+          <label class="toggle-row">
+            <span class="switch">
+              <input id="unit-toggle" type="checkbox" aria-label="Show card sizes in millimeters" />
               <span class="slider"></span>
-            </label>
+            </span>
             <span id="unit-label">Units: Imperial (inches)</span>
-          </div>
+          </label>
 
           <label>
             Output card size
@@ -208,16 +211,16 @@
           <div class="canvas-wrap">
             <div class="zoom-toolbar">
               <span class="zoom-label">Zoom</span>
-              <button id="zoom-1x-btn" class="btn ghost zoom-btn active" type="button">1x</button>
-              <button id="zoom-2x-btn" class="btn ghost zoom-btn" type="button">2x</button>
-              <button id="zoom-4x-btn" class="btn ghost zoom-btn" type="button">4x</button>
+              <button id="zoom-1x-btn" class="btn ghost zoom-btn active" type="button" aria-pressed="true">1x</button>
+              <button id="zoom-2x-btn" class="btn ghost zoom-btn" type="button" aria-pressed="false">2x</button>
+              <button id="zoom-4x-btn" class="btn ghost zoom-btn" type="button" aria-pressed="false">4x</button>
             </div>
-            <canvas id="page-canvas" width="1200" height="1600"></canvas>
+            <canvas id="page-canvas" width="1200" height="1600" role="img" aria-label="Rendered PDF page with the grid editor overlay"></canvas>
           </div>
           <aside class="summary-box">
             <h3>Current Selection</h3>
-            <p id="selection-readout">Grid mode: initialize and adjust grid lines.</p>
-            <p id="grid-readout">Grid slicer: not initialized</p>
+            <p id="selection-readout" aria-live="polite">Grid mode: initialize and adjust grid lines.</p>
+            <p id="grid-readout" aria-live="polite">Grid slicer: not initialized</p>
             <p class="mini-help">
               Drag divider handles to move grid lines. Click any region to toggle include/exclude for export.
             </p>
@@ -232,7 +235,7 @@
         </div>
 
         <div class="bottom-apply-row">
-          <button id="apply-grid-btn-bottom" class="btn solid">Apply Grid to All Pages</button>
+          <button id="apply-grid-btn-bottom" class="btn solid" type="button">Apply Grid to All Pages</button>
         </div>
       </section>
 
@@ -246,12 +249,12 @@
         <div class="orientation-grid">
           <div class="orientation-card">
             <h3>Front Sample</h3>
-            <canvas id="front-preview-canvas" width="180" height="240"></canvas>
+            <canvas id="front-preview-canvas" width="180" height="240" role="img" aria-label="Front card sample preview"></canvas>
             <button id="front-rotate-btn" class="btn ghost" type="button">Rotate Front 90° (0°)</button>
           </div>
           <div class="orientation-card">
             <h3>Back Sample</h3>
-            <canvas id="back-preview-canvas" width="180" height="240"></canvas>
+            <canvas id="back-preview-canvas" width="180" height="240" role="img" aria-label="Back card sample preview"></canvas>
             <button id="back-rotate-btn" class="btn ghost" type="button">Rotate Back 90° (0°)</button>
           </div>
         </div>
@@ -270,26 +273,26 @@
           <input id="single-back-toggle" type="checkbox" />
           All card backs are identical (export one back file)
         </label>
-        <button id="export-btn" class="btn solid zip-btn">
+        <button id="export-btn" class="btn solid zip-btn" type="button">
           <span id="export-btn-label">Build ZIP</span>
           <span class="zip-progress"><span id="export-progress-fill"></span></span>
         </button>
         <a id="download-link" class="btn download" hidden download="cards.zip">Download cards.zip</a>
       </section>
-
-      <footer class="footer-note">
-        <p>Processing happens in-browser with PDF.js and JSZip.</p>
-        <p>
-          © 2026 Rights owned by
-          <a href="mailto:help@pnpfinder.com?subject=Card%20Extractor%20Feedback">Martin Gonzalvez</a>.
-        </p>
-        <p>
-          <span aria-hidden="true">☕</span>
-          Like this tool? Why not
-          <a href="https://ko-fi.com/marting" target="_blank" rel="noopener noreferrer">buy me a coffee</a>?
-        </p>
-      </footer>
     </main>
+
+    <footer class="footer-note">
+      <p>Processing happens in-browser with PDF.js and JSZip.</p>
+      <p>
+        © 2026 Rights owned by
+        <a href="mailto:help@pnpfinder.com?subject=Card%20Extractor%20Feedback">Martin Gonzalvez</a>.
+      </p>
+      <p>
+        <span aria-hidden="true">☕</span>
+        Like this tool? Why not
+        <a href="https://ko-fi.com/marting" target="_blank" rel="noopener noreferrer">buy me a coffee</a>?
+      </p>
+    </footer>
 
     <!-- Polyfill: Promise.withResolvers (ES2024) — needed by PDF.js v4 on older browsers -->
     <script>
