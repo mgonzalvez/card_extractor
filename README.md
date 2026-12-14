@@ -48,7 +48,7 @@ Live site: [extractor.gonzhome.us](https://extractor.gonzhome.us)
   when every card uses the same image.
 - ZIP progress and ready-to-download states.
 - BoardSplitter/Card Formatter-aligned interface with a sticky translucent
-  application frame, system typography, and shared blue-violet visual tokens.
+  application frame, system typography, and shared denim-blue visual tokens.
 - Responsive light/dark themes with the preference stored in `localStorage`.
 - A responsive **Related Sites** dropdown replaces the previous rows of
   external navigation buttons.
